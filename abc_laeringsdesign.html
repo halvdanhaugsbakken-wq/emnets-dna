@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emnets DNA – Læringsdesign-verktøy</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --ink-soft:#4a4a4a; --paper:#faf8f5; --card:#ffffff;
+    --line:#e3ddd3; --crimson:#b01b2e; --crimson-dk:#8f1525;
+    /* ABC learning-form hues, matched to Kristiania DNA-sheet */
+    --innhold:#3fa9b4;  --innhold-bg:#e6f4f5;  --innhold-dk:#1f7882;
+    --sosial:#e3b23c;   --sosial-bg:#fbf3df;    --sosial-dk:#a9791a;
+    --ovelse:#8a86c4;   --ovelse-bg:#ecebf6;    --ovelse-dk:#56519a;
+    --prod:#d98a9a;     --prod-bg:#f8ebee;      --prod-dk:#b04e63;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.5;
+  }
+  header.top{
+    background:var(--crimson); color:#fff; padding:18px 28px;
+    display:flex; align-items:baseline; gap:16px; flex-wrap:wrap;
+  }
+  header.top h1{margin:0; font-size:22px; font-weight:700; letter-spacing:.2px}
+  header.top .sub{font-size:14px; opacity:.9}
+  .wrap{max-width:1280px; margin:0 auto; padding:24px 20px 60px}
+
+  /* meta row */
+  .meta{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px;
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:16px; margin-bottom:22px; box-shadow:var(--shadow);
+  }
+  .meta label{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--ink-soft); margin-bottom:4px; font-weight:600}
+  .meta input{width:100%; border:1px solid var(--line); border-radius:7px; padding:8px 10px; font-size:14px; font-family:inherit}
+  .meta input:focus{outline:2px solid var(--crimson); outline-offset:1px}
+
+  .layout{display:grid; grid-template-columns:300px 1fr; gap:22px; align-items:start}
+  @media(max-width:880px){.layout{grid-template-columns:1fr}}
+
+  /* card bank */
+  .bank{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:var(--shadow); position:sticky; top:16px}
+  .bank h2{margin:0 0 4px; font-size:15px}
+  .bank p.hint{margin:0 0 14px; font-size:12.5px; color:var(--ink-soft)}
+  .bankfilter{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px}
+  .bankfilter button{
+    font:inherit; font-size:11.5px; padding:4px 9px; border-radius:20px; cursor:pointer;
+    border:1px solid var(--line); background:#fff; color:var(--ink-soft);
+  }
+  .bankfilter button.active{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .banklist{display:flex; flex-direction:column; gap:7px; max-height:62vh; overflow:auto; padding-right:4px}
+
+  .add-row{display:flex; gap:6px; margin-top:12px}
+  .add-row input{flex:1; border:1px solid var(--line); border-radius:7px; padding:7px 9px; font-size:13px; font-family:inherit}
+  .add-row button{border:none; background:var(--crimson); color:#fff; border-radius:7px; padding:0 14px; cursor:pointer; font-weight:600; font-size:18px; line-height:1}
+
+  /* cards */
+  .card{
+    background:var(--card); border:1px solid var(--line); border-left-width:5px;
+    border-radius:8px; padding:9px 11px; font-size:13px; cursor:grab;
+    box-shadow:0 1px 2px rgba(0,0,0,.05); user-select:none; position:relative;
+    transition:transform .08s ease, box-shadow .12s ease;
+  }
+  .card:active{cursor:grabbing}
+  .card.dragging{opacity:.45}
+  .card[data-form="innhold"]{border-left-color:var(--innhold)}
+  .card[data-form="sosial"]{border-left-color:var(--sosial)}
+  .card[data-form="ovelse"]{border-left-color:var(--ovelse)}
+  .card[data-form="prod"]{border-left-color:var(--prod)}
+  .card[data-form="egen"]{border-left-color:var(--ink-soft)}
+  .card .del{
+    position:absolute; top:4px; right:6px; border:none; background:none; color:#bbb;
+    cursor:pointer; font-size:15px; line-height:1; padding:2px; display:none;
+  }
+  .card:hover .del{display:block}
+  .card .del:hover{color:var(--crimson)}
+
+  /* board */
+  .board{display:grid; grid-template-columns:repeat(4,1fr); gap:14px}
+  @media(max-width:680px){.board{grid-template-columns:repeat(2,1fr)}}
+  .col{
+    border-radius:12px; border:1px solid var(--line); display:flex; flex-direction:column;
+    min-height:420px; overflow:hidden; box-shadow:var(--shadow);
+  }
+  .col h3{margin:0; padding:12px 14px; font-size:14.5px; color:#fff; display:flex; align-items:center; justify-content:space-between}
+  .col[data-form="innhold"] h3{background:var(--innhold-dk)}
+  .col[data-form="sosial"]  h3{background:var(--sosial-dk)}
+  .col[data-form="ovelse"]  h3{background:var(--ovelse-dk)}
+  .col[data-form="prod"]    h3{background:var(--prod-dk)}
+  .col .count{font-size:12px; font-weight:600; background:rgba(255,255,255,.25); border-radius:20px; padding:1px 9px}
+  .col .desc{font-size:11.5px; padding:9px 14px; color:var(--ink-soft); background:#fff; border-bottom:1px solid var(--line)}
+  .dropzone{flex:1; padding:11px; display:flex; flex-direction:column; gap:8px; transition:background .12s}
+  .col[data-form="innhold"] .dropzone{background:var(--innhold-bg)}
+  .col[data-form="sosial"]  .dropzone{background:var(--sosial-bg)}
+  .col[data-form="ovelse"]  .dropzone{background:var(--ovelse-bg)}
+  .col[data-form="prod"]    .dropzone{background:var(--prod-bg)}
+  .dropzone.over{outline:2.5px dashed rgba(0,0,0,.35); outline-offset:-6px}
+  .dropzone .empty{font-size:12px; color:var(--ink-soft); opacity:.7; text-align:center; margin:auto; padding:20px 6px}
+
+  /* format sliders */
+  .format{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin-top:24px; box-shadow:var(--shadow)}
+  .format h2{margin:0 0 4px; font-size:16px}
+  .format p.lead{margin:0 0 18px; font-size:13px; color:var(--ink-soft)}
+  .slider{display:grid; grid-template-columns:150px 1fr 150px; align-items:center; gap:14px; margin:16px 0}
+  .slider .lbl{font-size:13px; color:var(--ink-soft)}
+  .slider .lbl.r{text-align:right}
+  .slider input[type=range]{width:100%; accent-color:var(--crimson)}
+  @media(max-width:560px){.slider{grid-template-columns:1fr; gap:4px; text-align:center}.slider .lbl.r{text-align:center}}
+
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-top:24px}
+  .toolbar button{
+    font:inherit; font-weight:600; font-size:13.5px; padding:10px 18px; border-radius:8px; cursor:pointer; border:1px solid var(--line); background:#fff;
+  }
+  .toolbar button.primary{background:var(--crimson); color:#fff; border-color:var(--crimson)}
+  .toolbar button:hover{transform:translateY(-1px)}
+
+  footer.credit{font-size:11px; color:var(--ink-soft); margin-top:30px; line-height:1.5}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Emnets DNA</h1>
+  <span class="sub">Læringsdesign-verktøy · plasser aktivitetene der de hører hjemme</span>
+</header>
+
+<div class="wrap">
+  <div class="meta">
+    <div><label for="m-emne">Emne</label><input id="m-emne" placeholder="Emnenavn"></div>
+    <div><label for="m-ansv">Emneansvarlig</label><input id="m-ansv" placeholder="Navn"></div>
+    <div><label for="m-fag">Fagansvarlig</label><input id="m-fag" placeholder="Navn"></div>
+    <div><label for="m-dato">Dato</label><input id="m-dato" type="date"></div>
+  </div>
+
+  <div class="layout">
+    <!-- CARD BANK -->
+    <aside class="bank">
+      <h2>Aktivitetskort</h2>
+      <p class="hint">Dra et kort over i kolonnen for den læringsformen det støtter. Fargen viser hvilken form kortet kommer fra – men du står fritt til å plassere det der det passer i ditt emne.</p>
+      <div class="bankfilter" id="filter">
+        <button data-f="all" class="active">Alle</button>
+        <button data-f="innhold">Innhold</button>
+        <button data-f="sosial">Sosial</button>
+        <button data-f="ovelse">Øvelse</button>
+        <button data-f="prod">Produksjon</button>
+      </div>
+      <div class="banklist" id="bank"></div>
+      <div class="add-row">
+        <input id="newcard" placeholder="Egen aktivitet…" maxlength="80">
+        <button id="addbtn" title="Legg til">+</button>
+      </div>
+    </aside>
+
+    <!-- BOARD -->
+    <main>
+      <div class="board" id="board">
+        <section class="col" data-form="innhold">
+          <h3>Faglig innhold <span class="count">0</span></h3>
+          <div class="desc">Hva studenten tilegner seg av fagstoff – ressurser de leser, ser eller lytter til.</div>
+          <div class="dropzone"></div>
+        </section>
+        <section class="col" data-form="sosial">
+          <h3>Sosial læring <span class="count">0</span></h3>
+          <div class="desc">Læring i og av samspill med andre – diskusjon, samarbeid, medstudentvurdering.</div>
+          <div class="dropzone"></div>
+        </section>
+        <section class="col" data-form="ovelse">
+          <h3>Øvelse <span class="count">0</span></h3>
+          <div class="desc">Trening på å anvende kunnskap, med tilbakemelding som gir rom for forbedring.</div>
+          <div class="dropzone"></div>
+        </section>
+        <section class="col" data-form="prod">
+          <h3>Produksjon <span class="count">0</span></h3>
+          <div class="desc">Studenten bearbeider og demonstrerer forståelse gjennom et eget produkt.</div>
+          <div class="dropzone"></div>
+        </section>
+      </div>
+
+      <!-- FORMAT SLIDERS -->
+      <div class="format">
+        <h2>Emnets format</h2>
+        <p class="lead">Anslå hvor emnet ligger på de to aksene.</p>
+        <div class="slider">
+          <span class="lbl">Digitalt</span>
+          <input type="range" min="0" max="10" value="5" id="s-digital">
+          <span class="lbl r">Analogt</span>
+        </div>
+        <div class="slider">
+          <span class="lbl">Asynkront / tidsuavhengig</span>
+          <input type="range" min="0" max="10" value="5" id="s-async">
+          <span class="lbl r">Synkront / sanntid</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="primary" id="print">Skriv ut / lagre som PDF</button>
+        <button id="reset">Nullstill alt</button>
+      </div>
+    </main>
+  </div>
+
+  <footer class="credit">
+    Inspirert av: Learning types, Diana Laurillard, IoE 2012 · Connected Curriculum, Dilly Fung, CALT 2014 · ABC curriculum design workshop, Clive Young &amp; Natasa Perovic, Digital Education, UCL 2015. Aktivitetsinnhold fra Kristianias læringsform-kort.
+  </footer>
+</div>
+
+<script>
+const ACTIVITIES = {
+  innhold:[
+    "Bok, artikkel og annen faglig tekst","Podkast / lydfil","Læringsfilm",
+    "Presentasjon på samling / webinar","Opptak av webinar / forelesning",
+    "Referansemateriell","Eksempler på praksis / observasjon",
+    "Vurderingsskjema for evaluering av eksempler"
+  ],
+  sosial:[
+    "Diskusjonsforum","Medstudentvurdering","Breakout rooms på Zoom",
+    "Paneldiskusjon mellom studenter","Fremføring av gruppearbeid",
+    "Samarbeid om en akademisk tekst"
+  ],
+  ovelse:[
+    "Quiz med tilbakemelding","Oppgaveløsning med fasit","Simulering eller rollespill",
+    "Caseøvelse","Ferdighetstrening mot læringsutbyttemål","Selvtest / egenrefleksjon"
+  ],
+  prod:[
+    "Svar på spørsmål","Presentasjon eller demonstrasjon","Læringslogg / portfolio",
+    "Rapport, essay eller skriftlig innlevering","Utregning / budsjett",
+    "Dataprogram eller kildekode","Multimedieproduksjon",
+    "Illustrasjon / visualisering / animasjon","Kunstnerisk produkt eller fremføring",
+    "Modeller og eksempler"
+  ]
+};
+
+let uid = 0;
+const bank = document.getElementById('bank');
+
+function makeCard(text, form){
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.dataset.form = form;
+  el.dataset.id = 'c'+(uid++);
+  el.draggable = true;
+  el.innerHTML = `<span>${text}</span><button class="del" title="Fjern">×</button>`;
+  el.addEventListener('dragstart', e=>{
+    el.classList.add('dragging');
+    e.dataTransfer.setData('text/plain', el.dataset.id);
+    e.dataTransfer.effectAllowed='move';
+  });
+  el.addEventListener('dragend', ()=> el.classList.remove('dragging'));
+  el.querySelector('.del').addEventListener('click', e=>{
+    e.stopPropagation(); el.remove(); refreshCounts();
+  });
+  return el;
+}
+
+// populate bank
+function buildBank(){
+  bank.innerHTML='';
+  Object.entries(ACTIVITIES).forEach(([form,list])=>{
+    list.forEach(t=> bank.appendChild(makeCard(t, form)));
+  });
+}
+buildBank();
+
+// filter
+document.getElementById('filter').addEventListener('click', e=>{
+  if(e.target.tagName!=='BUTTON') return;
+  document.querySelectorAll('#filter button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  const f = e.target.dataset.f;
+  bank.querySelectorAll('.card').forEach(c=>{
+    c.style.display = (f==='all'||c.dataset.form===f) ? '' : 'none';
+  });
+});
+
+// add custom
+function addCustom(){
+  const inp = document.getElementById('newcard');
+  const v = inp.value.trim();
+  if(!v) return;
+  bank.appendChild(makeCard(v,'egen'));
+  inp.value=''; inp.focus();
+}
+document.getElementById('addbtn').addEventListener('click', addCustom);
+document.getElementById('newcard').addEventListener('keydown', e=>{ if(e.key==='Enter') addCustom(); });
+
+// dropzones (bank + 4 columns)
+function wireZone(zone){
+  zone.addEventListener('dragover', e=>{ e.preventDefault(); zone.classList.add('over'); e.dataTransfer.dropEffect='move'; });
+  zone.addEventListener('dragleave', ()=> zone.classList.remove('over'));
+  zone.addEventListener('drop', e=>{
+    e.preventDefault(); zone.classList.remove('over');
+    const id = e.dataTransfer.getData('text/plain');
+    const card = document.querySelector(`[data-id="${id}"]`);
+    if(card){ const em=zone.querySelector('.empty'); if(em) em.remove(); zone.appendChild(card); refreshCounts(); }
+  });
+}
+document.querySelectorAll('.dropzone').forEach(wireZone);
+// bank is also a valid drop target (to return cards)
+bank.addEventListener('dragover', e=>{ e.preventDefault(); e.dataTransfer.dropEffect='move'; });
+bank.addEventListener('drop', e=>{
+  e.preventDefault();
+  const id = e.dataTransfer.getData('text/plain');
+  const card = document.querySelector(`[data-id="${id}"]`);
+  if(card){ bank.appendChild(card); refreshCounts(); }
+});
+
+function refreshCounts(){
+  document.querySelectorAll('.col').forEach(col=>{
+    const n = col.querySelectorAll('.dropzone .card').length;
+    col.querySelector('.count').textContent = n;
+    const dz = col.querySelector('.dropzone');
+    if(n===0 && !dz.querySelector('.empty')){
+      const e=document.createElement('div'); e.className='empty'; e.textContent='Dra kort hit'; dz.appendChild(e);
+    }
+  });
+}
+// seed empty hints
+document.querySelectorAll('.dropzone').forEach(dz=>{
+  const e=document.createElement('div'); e.className='empty'; e.textContent='Dra kort hit'; dz.appendChild(e);
+});
+
+document.getElementById('reset').addEventListener('click', ()=>{
+  if(!confirm('Nullstille alle kort og felter?')) return;
+  uid=0; buildBank();
+  document.querySelectorAll('.dropzone').forEach(dz=>{ dz.innerHTML=''; const e=document.createElement('div'); e.className='empty'; e.textContent='Dra kort hit'; dz.appendChild(e); });
+  document.querySelectorAll('.meta input').forEach(i=>i.value='');
+  document.getElementById('s-digital').value=5; document.getElementById('s-async').value=5;
+  document.querySelectorAll('#filter button').forEach(b=>b.classList.remove('active'));
+  document.querySelector('#filter button[data-f="all"]').classList.add('active');
+  refreshCounts();
+});
+
+document.getElementById('print').addEventListener('click', ()=> window.print());
+refreshCounts();
+</script>
+</body>
+</html>
